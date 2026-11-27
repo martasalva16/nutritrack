@@ -284,13 +284,31 @@ function AccountPage() {
           </div>
 
           <div className="surface-card rounded-2xl p-4">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Nuevo objetivo calculado</p>
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <Stat label="kcal" value={targets.kcal} />
-              <Stat label="P" value={`${targets.protein}g`} />
-              <Stat label="C" value={`${targets.carbs}g`} />
-              <Stat label="G" value={`${targets.fat}g`} />
-            </div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Macros que te tocan</p>
+            {([
+              { label: "Lunes a viernes", raw: weekdayKcal },
+              { label: "Sábado y domingo", raw: weekendKcal },
+            ] as const).map((d) => {
+              const custom = Math.round(Number(d.raw) || 0);
+              const m = custom > 0 ? macrosForKcal(custom, data.weight) : targets;
+              return (
+                <div key={d.label} className="mb-3 last:mb-0">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-sm font-semibold">{d.label}</span>
+                    <span className="text-[11px] text-muted-foreground">{custom > 0 ? "tu objetivo" : "cálculo automático"}</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    <Stat label="kcal" value={m.kcal} />
+                    <Stat label="Proteína" value={`${m.protein}g`} />
+                    <Stat label="Carbs" value={`${m.carbs}g`} />
+                    <Stat label="Grasa" value={`${m.fat}g`} />
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-[11px] text-muted-foreground mt-3">
+              Proteína = 2 g por kg de tu peso ({Math.round(data.weight * 2)} g). Grasa = 25% de las kcal. El resto, carbohidratos.
+            </p>
           </div>
         </div>
       )}
