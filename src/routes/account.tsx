@@ -24,6 +24,8 @@ type FormState = {
   goal: Goal;
   condition: string;
   metabolism_pct: number;
+  protein_per_kg: number;
+  fat_pct: number;
 };
 
 function AccountPage() {
@@ -45,6 +47,8 @@ function AccountPage() {
     goal: "maintain",
     condition: "",
     metabolism_pct: 0,
+    protein_per_kg: 2,
+    fat_pct: 25,
   });
 
   useEffect(() => {
@@ -53,7 +57,7 @@ function AccountPage() {
       setLoading(true);
       const { data: row } = await supabase
         .from("profiles")
-        .select("id, weight, height, age, sex, activity_level, goal, condition, metabolism_pct")
+        .select("id, weight, height, age, sex, activity_level, goal, condition, metabolism_pct, protein_per_kg, fat_pct")
         .eq("profile_id", activeProfileId)
         .maybeSingle();
       if (row) {
@@ -67,6 +71,8 @@ function AccountPage() {
           goal: (row.goal as Goal) || "maintain",
           condition: row.condition || "",
           metabolism_pct: Number(row.metabolism_pct) || 0,
+          protein_per_kg: Number(row.protein_per_kg) || 2,
+          fat_pct: Number(row.fat_pct) || 25,
         });
       }
       const { data: ov } = await supabase
@@ -86,6 +92,10 @@ function AccountPage() {
   }, [activeProfileId]);
 
   const targets = computeTargets(data);
+  const lowCarbs = [weekdayKcal, weekendKcal].some((raw) => {
+    const k = Math.round(Number(raw) || 0);
+    return k > 0 && macrosForKcal(k, data.weight, data.protein_per_kg, data.fat_pct).carbs < 80;
+  }) || ([weekdayKcal, weekendKcal].some((r) => !(Number(r) > 0)) && targets.carbs < 80);
 
   const save = async () => {
     if (!rowId) return;
@@ -101,6 +111,8 @@ function AccountPage() {
         goal: data.goal,
         condition: data.condition || null,
         metabolism_pct: data.metabolism_pct,
+        protein_per_kg: data.protein_per_kg,
+        fat_pct: data.fat_pct,
         kcal_target: targets.kcal,
         protein_target: targets.protein,
         carbs_target: targets.carbs,
@@ -120,7 +132,7 @@ function AccountPage() {
         for (const d of days) await supabase.from("daily_targets_override").delete().eq("profile_id", activeProfileId).eq("weekday", d);
         return;
       }
-      const m = macrosForKcal(kcal, data.weight);
+      const m = macrosForKcal(kcal, data.weight, data.protein_per_kg, data.fat_pct);
       await supabase.from("daily_targets_override").upsert(
         days.map((d) => ({
           profile_id: activeProfileId,
@@ -290,7 +302,7 @@ function AccountPage() {
               { label: "Sábado y domingo", raw: weekendKcal },
             ] as const).map((d) => {
               const custom = Math.round(Number(d.raw) || 0);
-              const m = custom > 0 ? macrosForKcal(custom, data.weight) : targets;
+              const m = custom > 0 ? macrosForKcal(custom, data.weight, data.protein_per_kg, data.fat_pct) : targets;
               return (
                 <div key={d.label} className="mb-3 last:mb-0">
                   <div className="flex items-center justify-between mb-1.5">
@@ -306,9 +318,29 @@ function AccountPage() {
                 </div>
               );
             })}
-            <p className="text-[11px] text-muted-foreground mt-3">
-              Proteína = 2 g por kg de tu peso ({Math.round(data.weight * 2)} g). Grasa = 25% de las kcal. El resto, carbohidratos.
-            </p>
+            <div className="mt-4 pt-3 border-t border-border">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Ajustar reparto</p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Proteína (g por kg)">
+                  <Input type="number" inputMode="decimal" step="0.1" min="0.8" max="3" value={data.protein_per_kg}
+                    onChange={(e) => setData({ ...data, protein_per_kg: +e.target.value })}
+                    className="h-12 bg-input font-numeric text-lg" />
+                </Field>
+                <Field label="Grasa (% de kcal)">
+                  <Input type="number" inputMode="numeric" step="1" min="15" max="45" value={data.fat_pct}
+                    onChange={(e) => setData({ ...data, fat_pct: +e.target.value })}
+                    className="h-12 bg-input font-numeric text-lg" />
+                </Field>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-2">
+                Con tu peso ({data.weight} kg): {Math.round(data.weight * (data.protein_per_kg || 2))} g de proteína al día. Los carbohidratos son lo que queda de las kcal.
+              </p>
+              {lowCarbs && (
+                <p className="text-[11px] text-amber-400 mt-2">
+                  Con este reparto quedan pocos carbohidratos (menos de 80 g) en algún grupo de días. Baja la proteína o la grasa si quieres más.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}

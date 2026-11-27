@@ -31,6 +31,8 @@ export function computeTargets(opts: {
   activity: Activity;
   goal: Goal;
   metabolism_pct?: number; // % de ajuste sobre la TMB (negativo = hipotiroidismo)
+  protein_per_kg?: number; // g de proteína por kg (por defecto 2)
+  fat_pct?: number; // % de las kcal que son grasa (por defecto 25)
 }): MacroTargets {
   const { weight, height, age, sex, activity, goal } = opts;
   const bmrBase =
@@ -41,18 +43,21 @@ export function computeTargets(opts: {
   const tdee = bmr * ACTIVITY_MULT[activity];
   const kcal = Math.round(tdee + GOAL_DELTA[goal]);
 
-  // Macro split: protein 2g/kg, fat ~25% kcal, rest carbs.
-  const protein = Math.round(weight * 2);
-  const fat = Math.round((kcal * 0.25) / 9);
-  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-
-  return { kcal, protein, carbs, fat };
+  return macrosForKcal(kcal, weight, opts.protein_per_kg, opts.fat_pct);
 }
 
-/** Macros para un objetivo de kcal concreto: proteína 2 g/kg, grasa ~25% kcal, resto carbohidratos. */
-export function macrosForKcal(kcal: number, weight: number): MacroTargets {
-  const protein = Math.round(weight * 2);
-  const fat = Math.round((kcal * 0.25) / 9);
+export const DEFAULT_PROTEIN_PER_KG = 2;
+export const DEFAULT_FAT_PCT = 25;
+
+/** Macros para un objetivo de kcal: proteína por kg, grasa como % de kcal, resto carbohidratos. */
+export function macrosForKcal(
+  kcal: number,
+  weight: number,
+  proteinPerKg: number = DEFAULT_PROTEIN_PER_KG,
+  fatPct: number = DEFAULT_FAT_PCT,
+): MacroTargets {
+  const protein = Math.round(weight * (Number(proteinPerKg) || DEFAULT_PROTEIN_PER_KG));
+  const fat = Math.round((kcal * ((Number(fatPct) || DEFAULT_FAT_PCT) / 100)) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat };
 }
