@@ -1,0 +1,132 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* === AI Nutrition Tracker — Dark Athletic Design System === */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root,
+.dark {
+  --radius: 1rem;
+
+  /* Base — near-black with cool blue undertone */
+  --background: oklch(0.14 0.012 250);
+  --foreground: oklch(0.97 0.005 250);
+
+  --surface: oklch(0.18 0.014 250);
+  --surface-elevated: oklch(0.22 0.016 250);
+
+  --card: oklch(0.18 0.014 250);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.18 0.014 250);
+  --popover-foreground: oklch(0.97 0.005 250);
+
+  /* Primary — electric lime */
+  --primary: oklch(0.88 0.22 130);
+  --primary-foreground: oklch(0.14 0.012 250);
+
+  --secondary: oklch(0.24 0.018 250);
+  --secondary-foreground: oklch(0.97 0.005 250);
+
+  --muted: oklch(0.22 0.014 250);
+  --muted-foreground: oklch(0.65 0.02 250);
+
+  --accent: oklch(0.28 0.02 250);
+  --accent-foreground: oklch(0.97 0.005 250);
+
+  --destructive: oklch(0.65 0.24 25);
+  --destructive-foreground: oklch(0.98 0.01 250);
+
+  --border: oklch(0.28 0.02 250 / 60%);
+  --input: oklch(0.24 0.018 250);
+  --ring: oklch(0.88 0.22 130);
+
+  /* Macros */
+  --protein: oklch(0.78 0.18 30);   /* warm coral */
+  --carbs: oklch(0.82 0.18 80);     /* amber */
+  --fat: oklch(0.78 0.16 320);      /* magenta */
+  --success: oklch(0.82 0.2 145);
+  --warning: oklch(0.85 0.18 75);
+
+  /* Gradients & glows */
+  --gradient-primary: linear-gradient(135deg, oklch(0.88 0.22 130), oklch(0.78 0.2 155));
+  --gradient-surface: linear-gradient(180deg, oklch(0.20 0.016 250), oklch(0.16 0.012 250));
+  --gradient-hero: radial-gradient(circle at 30% 20%, oklch(0.88 0.22 130 / 25%), transparent 60%),
+                   radial-gradient(circle at 80% 80%, oklch(0.78 0.16 320 / 18%), transparent 55%);
+
+  --shadow-glow: 0 0 40px oklch(0.88 0.22 130 / 35%);
+  --shadow-card: 0 8px 32px oklch(0 0 0 / 40%);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body { background-color: var(--color-background); color: var(--color-foreground); }
+  body {
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+    background-image: var(--gradient-hero);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  .font-numeric { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+}
+
+@layer utilities {
+  .glow-primary { box-shadow: var(--shadow-glow); }
+  .surface-card {
+    background: var(--gradient-surface);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+  }
+  .text-gradient-primary {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
