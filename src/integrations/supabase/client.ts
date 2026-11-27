@@ -89,7 +89,9 @@ function recomputeDailyLog(profileId: string, logDate: string) {
   const act = (d.daily_activity ?? []).find((a) => a.profile_id === profileId && a.log_date === logDate);
   const burned = Number(act?.total_burned_kcal ?? 0);
   const prof = (d.profiles ?? []).find((p) => p.profile_id === profileId);
-  const target = prof?.kcal_target ?? null;
+  const wd = new Date(`${logDate}T00:00:00`).getDay();
+  const ov = (d.daily_targets_override ?? []).find((o) => o.profile_id === profileId && Number(o.weekday) === wd);
+  const target = ov?.kcal_target ?? prof?.kcal_target ?? null;
   const logs = (d.daily_logs ??= []);
   const idx = logs.findIndex((l) => l.profile_id === profileId && l.log_date === logDate);
   if (meals.length === 0 && burned === 0) {

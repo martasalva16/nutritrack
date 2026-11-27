@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveProfile } from "@/lib/active-profile";
-import { computeTargets, METABOLISM_OPTIONS, type Activity, type Goal, type Sex } from "@/lib/nutrition";
+import { computeTargets, macrosForKcal, METABOLISM_OPTIONS, type Activity, type Goal, type Sex } from "@/lib/nutrition";
 import { computeBMR } from "@/lib/energy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,10 @@ function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rowId, setRowId] = useState<string | null>(null);
+  // Objetivo de kcal por tipo de día (vacío = usar el cálculo automático).
+  const [weekdayKcal, setWeekdayKcal] = useState("");
+  const [weekendKcal, setWeekendKcal] = useState("");
+  const [overrideRows, setOverrideRows] = useState<Record<number, { steps_goal: number; workout_kcal_goal: number }>>({});
   const [data, setData] = useState<FormState>({
     weight: 70,
     height: 175,
@@ -65,6 +69,18 @@ function AccountPage() {
           metabolism_pct: Number(row.metabolism_pct) || 0,
         });
       }
+      const { data: ov } = await supabase
+        .from("daily_targets_override")
+        .select("weekday, kcal_target, steps_goal, workout_kcal_goal")
+        .eq("profile_id", activeProfileId);
+      const rows = (ov ?? []) as Array<{ weekday: number; kcal_target: number; steps_goal: number; workout_kcal_goal: number }>;
+      const byDay: Record<number, { steps_goal: number; workout_kcal_goal: number }> = {};
+      for (const r of rows) byDay[r.weekday] = { steps_goal: r.steps_goal, workout_kcal_goal: r.workout_kcal_goal };
+      setOverrideRows(byDay);
+      const wd = rows.find((r) => r.weekday === 1);
+      const we = rows.find((r) => r.weekday === 6) ?? rows.find((r) => r.weekday === 0);
+      setWeekdayKcal(wd ? String(wd.kcal_target) : "");
+      setWeekendKcal(we ? String(we.kcal_target) : "");
       setLoading(false);
     })();
   }, [activeProfileId]);
@@ -91,12 +107,40 @@ function AccountPage() {
         fat_target: targets.fat,
       })
       .eq("id", rowId);
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast.error(error.message);
       return;
     }
-    toast.success(`Datos actualizados · ${targets.kcal} kcal/día`);
+
+    // Objetivos por día de la semana (0=domingo … 6=sábado).
+    const applyKcal = async (days: number[], raw: string) => {
+      const kcal = Math.round(Number(raw) || 0);
+      if (kcal <= 0) {
+        for (const d of days) await supabase.from("daily_targets_override").delete().eq("profile_id", activeProfileId).eq("weekday", d);
+        return;
+      }
+      const m = macrosForKcal(kcal, data.weight);
+      await supabase.from("daily_targets_override").upsert(
+        days.map((d) => ({
+          profile_id: activeProfileId,
+          weekday: d,
+          kcal_target: kcal,
+          protein_target: m.protein,
+          carbs_target: m.carbs,
+          fat_target: m.fat,
+          steps_goal: overrideRows[d]?.steps_goal ?? 10000,
+          workout_kcal_goal: overrideRows[d]?.workout_kcal_goal ?? 200,
+        })),
+        { onConflict: "profile_id,weekday" },
+      );
+    };
+    await applyKcal([1, 2, 3, 4, 5], weekdayKcal);
+    await applyKcal([0, 6], weekendKcal);
+    setSaving(false);
+
+    const wd = Math.round(Number(weekdayKcal) || 0), we = Math.round(Number(weekendKcal) || 0);
+    toast.success(wd || we ? `Guardado · entre semana ${wd || targets.kcal} · fin de semana ${we || targets.kcal} kcal` : `Datos actualizados · ${targets.kcal} kcal/día`);
     navigate({ to: "/" });
   };
 
@@ -219,6 +263,24 @@ function AccountPage() {
                 );
               })}
             </div>
+          </div>
+
+          <div className="surface-card rounded-2xl p-4">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Calorías objetivo por día</p>
+            <p className="text-xs text-muted-foreground mb-3">
+              Fija tus kcal para entre semana y para el fin de semana. Si lo dejas vacío, se usa el cálculo automático de abajo.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Lunes a viernes">
+                <Input type="number" inputMode="numeric" value={weekdayKcal} placeholder={String(targets.kcal)}
+                  onChange={(e) => setWeekdayKcal(e.target.value)} className="h-12 bg-input font-numeric text-lg" />
+              </Field>
+              <Field label="Sábado y domingo">
+                <Input type="number" inputMode="numeric" value={weekendKcal} placeholder={String(targets.kcal)}
+                  onChange={(e) => setWeekendKcal(e.target.value)} className="h-12 bg-input font-numeric text-lg" />
+              </Field>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-2">Las macros se reajustan solas a esas kcal (proteína 2 g/kg, grasa 25%).</p>
           </div>
 
           <div className="surface-card rounded-2xl p-4">

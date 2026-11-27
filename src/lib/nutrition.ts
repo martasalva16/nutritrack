@@ -49,6 +49,14 @@ export function computeTargets(opts: {
   return { kcal, protein, carbs, fat };
 }
 
+/** Macros para un objetivo de kcal concreto: proteína 2 g/kg, grasa ~25% kcal, resto carbohidratos. */
+export function macrosForKcal(kcal: number, weight: number): MacroTargets {
+  const protein = Math.round(weight * 2);
+  const fat = Math.round((kcal * 0.25) / 9);
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return { kcal, protein, carbs, fat };
+}
+
 export function sumFoods(foods: Array<{ kcal: number; protein: number; carbs: number; fat: number }>) {
   return foods.reduce(
     (acc, f) => ({
