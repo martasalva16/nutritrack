@@ -17,7 +17,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.png"],
+      includeAssets: ["icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"],
       manifest: {
         name: "NutriTrack",
         short_name: "NutriTrack",
@@ -29,8 +29,9 @@ export default defineConfig({
         background_color: "#0a0e14",
         theme_color: "#0a0e14",
         icons: [
-          { src: "icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "icon.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: { globPatterns: ["**/*.{js,css,html,png,svg,woff2}"], navigateFallback: "index.html" },

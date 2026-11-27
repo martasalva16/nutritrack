@@ -19,8 +19,8 @@ export function MacroRing({ consumed, target, size = 200 }: Props) {
       <svg width={size} height={size} className="-rotate-90">
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="oklch(0.88 0.22 130)" />
-            <stop offset="100%" stopColor="oklch(0.78 0.2 155)" />
+            <stop offset="0%" stopColor="oklch(0.66 0.27 303)" />
+            <stop offset="100%" stopColor="oklch(0.72 0.25 335)" />
           </linearGradient>
         </defs>
         <circle
@@ -43,7 +43,7 @@ export function MacroRing({ consumed, target, size = 200 }: Props) {
           initial={{ strokeDashoffset: c }}
           animate={{ strokeDashoffset: c - dash }}
           transition={{ duration: 1, ease: "easeOut" }}
-          style={{ filter: "drop-shadow(0 0 12px oklch(0.88 0.22 130 / 0.6))" }}
+          style={{ filter: "drop-shadow(0 0 12px oklch(0.66 0.27 303 / 0.6))" }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">

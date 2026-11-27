@@ -61,9 +61,9 @@
   --popover: oklch(0.18 0.014 250);
   --popover-foreground: oklch(0.97 0.005 250);
 
-  /* Primary — electric lime */
-  --primary: oklch(0.88 0.22 130);
-  --primary-foreground: oklch(0.14 0.012 250);
+  /* Primary — electric purple */
+  --primary: oklch(0.66 0.27 303);
+  --primary-foreground: oklch(0.99 0.005 303);
 
   --secondary: oklch(0.24 0.018 250);
   --secondary-foreground: oklch(0.97 0.005 250);
@@ -79,22 +79,22 @@
 
   --border: oklch(0.28 0.02 250 / 60%);
   --input: oklch(0.24 0.018 250);
-  --ring: oklch(0.88 0.22 130);
+  --ring: oklch(0.66 0.27 303);
 
   /* Macros */
   --protein: oklch(0.78 0.18 30);   /* warm coral */
   --carbs: oklch(0.82 0.18 80);     /* amber */
-  --fat: oklch(0.78 0.16 320);      /* magenta */
+  --fat: oklch(0.8 0.13 205);       /* cyan */
   --success: oklch(0.82 0.2 145);
   --warning: oklch(0.85 0.18 75);
 
   /* Gradients & glows */
-  --gradient-primary: linear-gradient(135deg, oklch(0.88 0.22 130), oklch(0.78 0.2 155));
+  --gradient-primary: linear-gradient(135deg, oklch(0.66 0.27 303), oklch(0.72 0.25 335));
   --gradient-surface: linear-gradient(180deg, oklch(0.20 0.016 250), oklch(0.16 0.012 250));
-  --gradient-hero: radial-gradient(circle at 30% 20%, oklch(0.88 0.22 130 / 25%), transparent 60%),
-                   radial-gradient(circle at 80% 80%, oklch(0.78 0.16 320 / 18%), transparent 55%);
+  --gradient-hero: radial-gradient(circle at 30% 20%, oklch(0.66 0.27 303 / 30%), transparent 60%),
+                   radial-gradient(circle at 80% 80%, oklch(0.7 0.2 260 / 20%), transparent 55%);
 
-  --shadow-glow: 0 0 40px oklch(0.88 0.22 130 / 35%);
+  --shadow-glow: 0 0 40px oklch(0.66 0.27 303 / 40%);
   --shadow-card: 0 8px 32px oklch(0 0 0 / 40%);
 }
 
