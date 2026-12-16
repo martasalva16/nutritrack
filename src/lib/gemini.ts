@@ -93,8 +93,9 @@ function validateFoods(input: unknown): Food[] {
   return out;
 }
 
-const WORKOUT_SYSTEM_PROMPT = `Eres un experto en fisiología del ejercicio. Calculas con precisión las kcal quemadas en una actividad física usando la fórmula MET estándar:
-kcal = MET × peso_kg × duración_horas
+const WORKOUT_SYSTEM_PROMPT = `Eres un experto en fisiología del ejercicio. Calculas las kcal ACTIVAS (netas, sin contar las que se gastan en reposo) de una actividad física usando el MET del Compendio de Actividades Físicas:
+kcal = (MET − 1) × peso_kg × duración_horas
+Restar 1 MET es obligatorio: el gasto en reposo ya está en el metabolismo basal y no debe contarse otra vez. El resultado debe ser comparable a las "kcal activas" de un reloj deportivo.
 Ajusta el MET según la intensidad declarada (baja, media, alta) y el tipo de ejercicio descrito por el usuario.
 Devuelves SOLO JSON válido sin markdown ni texto extra.`;
 
@@ -123,10 +124,12 @@ EJERCICIO:
 
 INSTRUCCIONES:
 1. Identifica el tipo de ejercicio y elige un valor MET realista coherente con la intensidad declarada.
-   Ejemplos orientativos: caminar suave 3.0, correr moderado 8.0, correr fuerte 11.5, ciclismo suave 4.0, ciclismo intenso 10.0,
-   pesas suave 3.5, pesas intenso 6.0, elíptica media 5.0, elíptica intensa 8.0, HIIT 9.0, yoga 2.5, natación moderada 7.0.
-2. Calcula: kcal = MET × peso_kg × (duración_min / 60). Redondea a entero.
-3. Sé realista y conservador. No inventes calorías excesivas.
+   Ejemplos orientativos: caminar suave 3.0, correr moderado 8.0, ciclismo suave 4.0, ciclismo intenso 10.0,
+   pesas suave 3.5, pesas intenso 5.0, elíptica media 5.0, elíptica intensa 7.5, HIIT 8.0, yoga 2.5, natación moderada 6.5.
+   Correr según velocidad (si el nombre incluye km y/o ritmo, calcúlala): 8 km/h (7'30"/km) 8.3, 8.4 km/h (7'09"/km) 8.8,
+   9.7 km/h (6'11"/km) 9.8, 10.8 km/h (5'33"/km) 10.5, 12 km/h (5'00"/km) 11.8. NO uses un MET mayor que el de su velocidad.
+2. Calcula: kcal = (MET − 1) × peso_kg × (duración_min / 60). Redondea a entero. Son kcal netas (activas), no totales.
+3. Sé realista y conservador, no inventes calorías excesivas. Referencia: correr cuesta unas 0.9 kcal netas por kg y km.
 
 Devuelve SOLO este JSON:
 {
