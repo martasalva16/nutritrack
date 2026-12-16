@@ -103,9 +103,11 @@ export function estimateBlockKcal(params: {
 export type RunMode = "run" | "run-walk";
 
 /**
- * Kcal de carrera con ecuaciones ACSM (VO2 neto):
- *  correr: VO2 = 0.2·v(m/min) + 3.5 ; andar: VO2 = 0.1·v + 3.5 (ml/kg/min)
+ * Kcal ACTIVAS de carrera con ecuaciones ACSM (VO2 neto, sin el consumo en reposo):
+ *  correr: VO2 = 0.2·v(m/min) ; andar: VO2 = 0.1·v (ml/kg/min)
  *  kcal/min = VO2 × peso / 1000 × 5
+ * (Se omite el +3.5 ml/kg/min de reposo: ya está en el metabolismo basal y,
+ * si se contara, saldría ~12 % más que las "kcal activas" de un reloj.)
  * En "correr + andar" los minutos andando se cuentan a ~5 km/h y el resto
  * de la distancia se reparte en los minutos de carrera.
  */
@@ -124,8 +126,8 @@ export function estimateRunKcal(p: {
   const runKm = p.km - walkKm;
   const kcalPerMin = (vo2: number) => (vo2 * bw) / 1000 * 5;
   let kcal = 0;
-  if (walkMin > 0) kcal += kcalPerMin(0.1 * ((walkKm * 1000) / walkMin) + 3.5) * walkMin;
-  if (runMin > 0 && runKm > 0) kcal += kcalPerMin(0.2 * ((runKm * 1000) / runMin) + 3.5) * runMin;
+  if (walkMin > 0) kcal += kcalPerMin(0.1 * ((walkKm * 1000) / walkMin)) * walkMin;
+  if (runMin > 0 && runKm > 0) kcal += kcalPerMin(0.2 * ((runKm * 1000) / runMin)) * runMin;
   return Math.max(0, Math.round(kcal));
 }
 
