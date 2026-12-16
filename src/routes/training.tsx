@@ -32,8 +32,9 @@ interface RunState {
   mode: RunMode;
   walk_min: number | "";
   steps: number | "";
+  kcal_manual: number | "";
 }
-const emptyRun = (): RunState => ({ selected: false, km: "", duration_min: "", mode: "run", walk_min: "", steps: "" });
+const emptyRun = (): RunState => ({ selected: false, km: "", duration_min: "", mode: "run", walk_min: "", steps: "", kcal_manual: "" });
 const num = (v: number | "") => (typeof v === "number" ? v : 0);
 
 export const Route = createFileRoute("/training")({
@@ -97,9 +98,9 @@ function TrainingPage() {
       }> | null) ?? []) {
         // Sólo cargamos filas de bloques (exercise_key = `block-<key>`)
         if (r.exercise_key === "run") {
-          let d: { km?: number; mode?: RunMode; walk_min?: number; steps?: number } = {};
+          let d: { km?: number; mode?: RunMode; walk_min?: number; steps?: number; kcal_manual?: number } = {};
           try { d = JSON.parse(r.notes ?? "{}"); } catch { /* ignore */ }
-          nextRun = { selected: true, km: d.km ?? "", duration_min: r.duration_min ?? "", mode: d.mode ?? "run", walk_min: d.walk_min ?? "", steps: d.steps ?? "" };
+          nextRun = { selected: true, km: d.km ?? "", duration_min: r.duration_min ?? "", mode: d.mode ?? "run", walk_min: d.walk_min ?? "", steps: d.steps ?? "", kcal_manual: d.kcal_manual ?? "" };
           continue;
         }
         const bk = r.exercise_key.startsWith("block-") ? r.exercise_key.replace("block-", "") : null;
@@ -138,9 +139,10 @@ function TrainingPage() {
     });
   };
 
-  const runKcal = run.selected
+  const runKcalAuto = run.selected
     ? estimateRunKcal({ km: num(run.km), durationMin: num(run.duration_min), mode: run.mode, walkMin: num(run.walk_min), bodyWeightKg: bodyWeight })
     : 0;
+  const runKcal = run.selected && num(run.kcal_manual) > 0 ? Math.round(num(run.kcal_manual)) : runKcalAuto;
   const totalKcal = useMemo(
     () => Object.values(state).reduce((s, b) => s + (b.selected ? b.kcal : 0), 0) + runKcal,
     [state, runKcal]
@@ -181,7 +183,7 @@ function TrainingPage() {
           done: true,
           duration_min: num(run.duration_min),
           kcal_estimated: runKcal,
-          notes: JSON.stringify({ km: num(run.km), mode: run.mode, walk_min: num(run.walk_min), steps: num(run.steps) }),
+          notes: JSON.stringify({ km: num(run.km), mode: run.mode, walk_min: num(run.walk_min), steps: num(run.steps), kcal_manual: num(run.kcal_manual) }),
         });
         if (error) throw error;
       }
@@ -330,7 +332,7 @@ function TrainingPage() {
                 onIntensity={(i) => updateBlock(block.key, { intensity: i, selected: true })}
               />
             ))}
-            <RunCard run={run} kcal={runKcal} onChange={(patch) => setRun((r) => ({ ...r, ...patch }))} />
+            <RunCard run={run} kcal={runKcal} auto={runKcalAuto} onChange={(patch) => setRun((r) => ({ ...r, ...patch }))} />
           </div>
         )}
       </div>
@@ -440,7 +442,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function RunCard({ run, kcal, onChange }: { run: RunState; kcal: number; onChange: (p: Partial<RunState>) => void }) {
+function RunCard({ run, kcal, auto, onChange }: { run: RunState; kcal: number; auto: number; onChange: (p: Partial<RunState>) => void }) {
   const active = run.selected;
   const km = num(run.km);
   const dur = num(run.duration_min);
@@ -495,8 +497,19 @@ function RunCard({ run, kcal, onChange }: { run: RunState; kcal: number; onChang
             <Stat label="Velocidad" value={km && dur ? `${(km / (dur / 60)).toFixed(1)} km/h` : "—"} />
             <Stat label="Intensidad" value={paceIntensity(km, dur)} />
           </div>
+          <div>
+            <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">Kcal del reloj (opcional)</Label>
+            <Input
+              type="number"
+              inputMode="numeric"
+              placeholder={auto ? `Calculado: ${auto}` : "Si lo dejas vacío se calcula"}
+              value={run.kcal_manual}
+              onChange={(e) => onChange({ kcal_manual: e.target.value === "" ? "" : Math.max(0, Number(e.target.value)) })}
+              className="mt-1 h-10 rounded-xl bg-surface-elevated"
+            />
+          </div>
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] text-muted-foreground">Kcal estimadas</span>
+            <span className="text-[11px] text-muted-foreground">{num(run.kcal_manual) > 0 ? "Kcal (las tuyas)" : "Kcal estimadas"}</span>
             <span className="text-sm font-numeric">
               <span className="text-primary font-bold">{kcal}</span> <span className="text-muted-foreground">kcal</span>
             </span>
